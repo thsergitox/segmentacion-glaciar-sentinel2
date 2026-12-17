@@ -1,0 +1,94 @@
+{
+  "path": "tiles/18/L/TQ/2016/7/28/0",
+  "timestamp": "2016-07-28T15:30:16.322Z",
+  "utmZone": 18,
+  "latitudeBand": "L",
+  "gridSquare": "TQ",
+  "datastrip": {
+    "id": "S2A_OPER_MSI_L1C_DS_MTI__20160728T215553_S20160728T153016_N02.04",
+    "path": "products/2016/7/28/S2A_OPER_PRD_MSIL1C_PDMC_20160728T232809_R025_V20160728T153016_20160728T153016/datastrip/0"
+  },
+  "tileGeometry": {
+    "type": "Polygon",
+    "crs": {
+      "type": "name",
+      "properties": {
+        "name": "urn:ogc:def:crs:EPSG:8.8.1:32718"
+      }
+    },
+    "coordinates": [
+      [
+        [
+          199980.0,
+          9000040.0
+        ],
+        [
+          309780.0,
+          9000040.0
+        ],
+        [
+          309780.0,
+          8890240.0
+        ],
+        [
+          199980.0,
+          8890240.0
+        ],
+        [
+          199980.0,
+          9000040.0
+        ]
+      ]
+    ]
+  },
+  "tileDataGeometry": {
+    "type": "Polygon",
+    "crs": {
+      "type": "name",
+      "properties": {
+        "name": "urn:ogc:def:crs:EPSG:8.8.1:32718"
+      }
+    },
+    "coordinates": [
+      [
+        [
+          199981.0,
+          9000039.0
+        ],
+        [
+          309779.0,
+          9000039.0
+        ],
+        [
+          309779.0,
+          8890241.0
+        ],
+        [
+          199981.0,
+          8890241.0
+        ],
+        [
+          199981.0,
+          9000039.0
+        ]
+      ]
+    ]
+  },
+  "tileOrigin": {
+    "type": "Point",
+    "crs": {
+      "type": "name",
+      "properties": {
+        "name": "urn:ogc:def:crs:EPSG:8.8.1:32718"
+      }
+    },
+    "coordinates": [
+      199980.0,
+      9000040.0
+    ]
+  },
+  "dataCoveragePercentage": 100.0,
+  "cloudyPixelPercentage": 28.32,
+  "productName": "S2A_OPER_PRD_MSIL1C_PDMC_20160728T232809_R025_V20160728T153016_20160728T153016",
+  "productPath": "products/2016/7/28/S2A_OPER_PRD_MSIL1C_PDMC_20160728T232809_R025_V20160728T153016_20160728T153016"
+}

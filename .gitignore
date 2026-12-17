@@ -1,0 +1,14 @@
+.ipynb_checkpoints/
+__pycache__/
+.venv/
+.env
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.synctex.gz
+*.tif
+*.tiff
+*.pt
+*.npy
+*.npz

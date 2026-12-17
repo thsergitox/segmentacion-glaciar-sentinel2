@@ -1,0 +1,101 @@
+\section{Materiales y métodos}
+
+\subsection{Imágenes y máscaras de referencia}
+El conjunto de Condori-Quispe et al. (2025) reúne siete fechas de 2016. Cada par consta de una imagen GeoTIFF Sentinel-2 de nivel 2A con 18 canales y su máscara georreferenciada. Los recortes son de $512\times512$ píxeles en una cuadrícula de 10~m. El repositorio de los autores describe la conversión de polígonos a máscaras ráster (Condori Quispe et al., s.\,f.). El valor 0 indica fondo, el 1 corresponde a hielo cubierto de detritos y el 2 a hielo descubierto. Unimos 1 y 2 para entrenar. Conservamos ambas etiquetas por separado para medir la detección en cada tipo de cubierta. Excluimos de la pérdida y de las métricas los píxeles sin datos. La figura~\ref{fig:recortes} muestra cómo varía la proporción de hielo entre recortes del mismo tamaño.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.318\linewidth]{entrenamiento.png}\hfill
+\includegraphics[width=0.318\linewidth]{validacion.png}\hfill
+\includegraphics[width=0.318\linewidth]{prueba.png}
+\caption{Recortes Sentinel-2 en color natural con el contorno de referencia en cian. De izquierda a derecha, ejemplos de entrenamiento, validación y prueba con un 14\,\%, 66\,\% y 21\,\% de superficie glaciar válida, respectivamente. Los porcentajes corresponden a estos recortes individuales.}\label{fig:recortes}
+\end{figure}
+
+Los TIFF carecían de nombres de banda. Inferimos el orden de la tabla~\ref{tab:bandas} a partir de los archivos fuente y los valores observados. Una celda de 10~m en el archivo no implica que el sensor haya medido todos los canales con ese detalle. Las resoluciones nativas proceden de la documentación de la misión (Copernicus, s.\,f.).
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Entradas del modelo en orden de almacenamiento.}\label{tab:bandas}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllr@{}}
+\toprule
+Canales & Identificadores & Información & Resolución nativa\\
+\midrule
+1 & B01 & Aerosoles costeros & 60 m\\
+2--4 & B02, B03, B04 & Azul, verde y rojo & 10 m\\
+5--7 & B05, B06, B07 & Borde rojo & 20 m\\
+8 & B08 & Infrarrojo cercano & 10 m\\
+9 & B09 & Vapor de agua & 60 m\\
+10--12 & B11, B12, B8A & Infrarrojo de onda corta y cercano estrecho & 20 m\\
+13--15 & NDSI, NDVI, NDWI & Índices de nieve, vegetación y agua & Derivados\\
+16--18 & Relieve & Elevación, sombreado y pendiente & Auxiliares\\
+\bottomrule
+\end{tabular*}
+\nota{Las dos últimas asignaciones son tentativas. El índice de nieve de diferencia normalizada (NDSI) compara verde e infrarrojo de onda corta, $(\mathrm{B03}-\mathrm{B11})/(\mathrm{B03}+\mathrm{B11})$. Usamos el canal ya suministrado.}
+\end{table}
+
+\subsection{Auditoría y separación espacial}
+De los 1\,971 pares de imagen y máscara, identificamos 491 originales en 205 ubicaciones. Descartamos las transformaciones heredadas. En el reparto inicial, 131 de 171 recortes de validación y 20 de 24 de prueba compartían exactamente la huella de un recorte de entrenamiento. En 12 de esos 24 casos coincidía además la firma MD5 de la máscara en otra fecha del mismo lugar. Ninguna de las 24 imágenes repetía la firma de una imagen de entrenamiento. El riesgo de fuga consistía en reconocer lugares y contornos ya vistos. Redefinimos el reparto antes de entrenar.
+
+Excluimos 20 recortes con más del 20\,\% de nubosidad estimada. La regla marcó como posible nube un píxel con reflectancia azul superior a 0,25 y NDSI inferior a 0,40. Esta aproximación puede confundir superficies brillantes y dejar sombras residuales. Agrupamos las observaciones de cada lugar por bloques de 20~km de lado. Evaluamos 5\,000 repartos según el tamaño de cada conjunto, la fracción de hielo y la representación de las regiones. También penalizamos los repartos que exigían descartar más datos. La exclusión de 84 recortes en las fronteras evitó el contacto entre conjuntos. La distancia mínima observada entre prueba y entrenamiento fue de 5,12~km. La figura~\ref{fig:reparto} muestra las dos regiones con datos de prueba.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{particion.png}
+\caption{Distribución de los recortes en las dos regiones principales. El azul corresponde al entrenamiento, el naranja a la validación y el rojo a la prueba. El gris identifica la franja de separación y el negro, las exclusiones por nubosidad. Los ejes indican coordenadas en metros (EPSG 32718) y cada panel tiene su propia escala.}\label{fig:reparto}
+\end{figure}
+
+Marcamos con 255 los píxeles no finitos, sin señal en las doce bandas o con el valor extremo de ausencia en el último canal. Cada recorte aportó hasta cuatro teselas de $256\times256$ píxeles. Las cuatro ventanas fijas forman una cuadrícula de $2\times2$ sin solapamiento. Conservamos las que tenían al menos la mitad de sus píxeles válidos (tabla~\ref{tab:datos}). Estandarizamos cada canal con la media y la desviación estándar calculadas únicamente sobre píxeles válidos de entrenamiento.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Distribución final después de la separación espacial.}\label{tab:datos}
+\begin{tabular*}{0.98\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Conjunto & Recortes & Bloques & Fechas & Teselas útiles & Glaciar (\%)\\
+\midrule
+Entrenamiento & 284 & 25 & 7 & 1\,064 & 13,3\\
+Validación & 49 & 4 & 6 & 196 & 13,8\\
+Prueba & 54 & 4 & 7 & 216 & 12,8\\
+\bottomrule
+\end{tabular*}
+\nota{La última columna indica la proporción de píxeles válidos etiquetados como glaciar. Las 54 observaciones de prueba corresponden a 26 huellas geográficas distintas.}
+\end{table}
+
+\FloatBarrier{}
+\subsection{Modelos y controles experimentales}
+\subsubsection{Clasificación por píxel}
+Entrenamos primero un bosque aleatorio (\emph{Random Forest}, RF) de 100 árboles con profundidad máxima de 16 y un mínimo de cinco muestras por hoja (Breiman, 2001). Muestreamos hasta 300\,000 píxeles válidos para el bosque. El perceptrón multicapa (MLP) usó hasta dos millones de píxeles durante cinco épocas. Implementamos sus dos capas ocultas, de 128 y 64 unidades, mediante convoluciones $1\times1$. Ambos reciben los 18 valores del píxel sin consultar a sus vecinos. Como control posterior ajustamos en validación un umbral del NDSI.
+
+\subsubsection{Red convolucional propia}
+Entrenamos desde cero una U-Net (Ronneberger et al., 2015) con bloques residuales y puertas de atención inspiradas en Oktay et al. (2018). El codificador reduce sucesivamente la resolución y extrae 32, 64 y 128 canales. El bloque central produce 256. El decodificador recupera el tamaño original mediante convoluciones transpuestas. Antes de concatenar los rasgos de cada salto, una puerta pondera su aporte espacial según la información del decodificador. Una convolución final genera una puntuación por píxel. Para estudiar el aporte del conjunto de entradas, repetimos el entrenamiento con las bandas roja, verde y azul (RGB).
+
+\subsubsection{Aumento y transferencia}
+Extraímos ventanas aleatorias de $256\times256$ dentro de los recortes de entrenamiento. Variamos la ganancia y el desplazamiento de las doce bandas y los tres índices normalizados y añadimos ruido gaussiano a la entrada. Evitamos giros y reflejos para conservar la orientación del relieve. Como alternativa al codificador propio, usamos ResNet-18 con pesos de Sentinel-2 distribuidos por TorchGeo (s.\,f.) y preentrenados con SSL4EO-S12 (Wang et al., 2022). Implementamos esta variante con \emph{Segmentation Models PyTorch} (qubvel-org, s.\,f.).
+
+Copiamos los filtros de las doce bandas coincidentes e inicializamos en cero los seis canales adicionales. En las tres variantes entrenamos la entrada adaptada y el decodificador. Mantuvimos fijo el resto del codificador en E6, liberamos sus dos últimos bloques en E7 y ajustamos toda la red en E8. Las tres usaron aumento.
+
+\subsection{Entrenamiento y selección}
+Fijamos las particiones para las semillas 0, 1 y 2. Entrenamos las redes convolucionales con AdamW en lotes de 16 y un máximo de 60 épocas. La tasa inicial fue $10^{-3}$ para las capas nuevas y la entrada adaptada, y $10^{-4}$ para los demás pesos preentrenados ajustables. Medimos la IoU de validación con umbral 0,50 al terminar cada época. Tras diez épocas sin mejora detuvimos el entrenamiento y recuperamos el mejor estado. Para cada corrida elegimos el umbral de decisión que maximizó la IoU de validación entre 0,05 y 0,95 en incrementos de 0,05.
+
+En A, primero comparamos las arquitecturas con entropía cruzada binaria (BCE). Sobre la de mayor IoU media de validación probamos tres alternativas. La pérdida Dice prioriza el solapamiento, la focal reduce la contribución de los ejemplos fáciles con $\gamma=2$ (Lin et al., 2017) y la suma de BCE y Dice combina ambos criterios. Comparamos las once configuraciones en las mismas teselas. Para el análisis detallado por fecha escogimos el RF como referencia clásica y la red con mayor IoU media de validación. Los resultados de prueba quedaron fuera del criterio de selección.
+
+\subsection{Control geográfico y temporal}
+En el protocolo A, los bloques estaban separados, pero las siete fechas de prueba también aparecían en entrenamiento. En el protocolo B evaluamos primero el RF y E3 como control y después repetimos el ajuste de las once configuraciones. Conservamos los pesos iniciales públicos en E6 a E8 y las pérdidas de E9 a E11 sobre la arquitectura de E3. Reservamos 18LXL y 18LYL para prueba. En 17LRL y 18LTQ separamos el cuarto sur de los recortes de noviembre según la coordenada norte de sus centros. Validamos allí el 15 de noviembre y entrenamos al norte del corte con el 28 de julio, a 5~km o más de validación. Tras excluir 20 recortes por nubes y reservar otros 130, quedaron 95, 33 y 213 recortes, respectivamente, para entrenamiento, validación y prueba (368, 124 y 839 teselas).
+
+Las distancias mínimas de entrenamiento a validación y a prueba fueron 5,12 y 602,31~km. Entre los tres conjuntos no hubo intersecciones espaciales, fechas, productos ni nombres de archivo compartidos. Tampoco coincidieron firmas SHA-256 entre imágenes ni entre máscaras decodificadas. Recalculamos la normalización y fijamos los 33 ajustes y sus umbrales mediante validación antes de evaluar las cinco fechas de destino.
+
+\subsection{Métricas e incertidumbre}
+Sean $V$, $F$ y $O$ los conteos de píxeles glaciares acertados, falsas alarmas y omisiones, respectivamente. Para cada semilla sumamos los conteos en todas las teselas válidas antes de calcular
+\begin{equation}
+\begin{aligned}
+\mathrm{IoU} &= \frac{V}{V+F+O}, &
+\mathrm{Dice} &= \frac{2V}{2V+F+O}, \\[4pt]
+\text{Precisión} &= \frac{V}{V+F}, &
+\text{Exhaustividad} &= \frac{V}{V+O}.
+\end{aligned}
+\end{equation}
+Cada píxel de la cuadrícula equivale a $10^{-4}$~km$^2$. Para una fecha $d$ y una semilla $s$ calculamos el error absoluto $e_{d,s}=|\widehat A_{d,s}-A_d|$ entre área predicha y área de referencia. Promediamos $e_{d,s}$ y $100\,e_{d,s}/A_d$ por separado entre semillas. Para el error agregado sumamos las áreas de todas las observaciones antes de tomar el valor absoluto.
+
+En A, para cada modelo calculamos la exhaustividad por tipo de cubierta y la proporción de aciertos de ambas clases dentro y fuera del borde. Definimos el borde por la diferencia entre la dilatación y la erosión de la máscara, con dos iteraciones de cada operación. Las categorías de cubierta y posición pueden superponerse.
+
+En A estimamos la sensibilidad de la diferencia de IoU al conjunto de terrenos mediante 2\,000 remuestreos pareados con reposición de las 26 huellas. Cada réplica mantuvo juntas todas las fechas de cada huella y usó las mismas observaciones para ambos modelos. Agrupamos los conteos de las tres semillas dentro de cada réplica y tomamos los percentiles 2,5 y 97,5 de las diferencias.

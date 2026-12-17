@@ -1,0 +1,173 @@
+% Compilar desde esta carpeta; la imagen de datos está en assets/.
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-nodecimaldot]{babel}
+\usepackage{lmodern,microtype}
+\usepackage[margin=1.7cm,top=1.5cm,bottom=1.6cm]{geometry}
+\usepackage{amsmath,booktabs,tabularx,array,enumitem,titlesec}
+\usepackage{graphicx,tikz,caption}
+\usetikzlibrary{arrows.meta,babel}
+\definecolor{azul}{HTML}{245B80}
+\definecolor{verde}{HTML}{197D78}
+\captionsetup{font=footnotesize,labelfont=bf,skip=3pt,hypcap=false}
+\usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.12}
+\titleformat{\section}{\normalsize\bfseries}{\thesection.}{0.4em}{}
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+\setlist[enumerate]{leftmargin=*,nosep,topsep=2pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\integrantes}{%
+  Pezo Jiménez, Sergio Sebastián -- 20224087G\\
+  Pérez Villegas, Arbués Enrique -- 20220419E}
+\pagestyle{plain}
+
+\begin{document}
+\begin{center}
+  {\Large\bfseries Segmentación de glaciares en imágenes satelitales}\\[-1pt]
+  {\normalsize Apoyo al seguimiento del retroceso glaciar en los Andes peruanos}\\[4pt]
+  \textbf{Proyecto integrador -- Primera entrega}\quad Tópicos II · 2026-II\\
+  Docente: Ph.D. José Alfredo Herrera Quispe\\
+  \integrantes
+\end{center}
+\vspace{-5pt}
+
+\section{Introducción y dominio}
+Se propone segmentar glaciares de los Andes peruanos: asignar a cada píxel satelital la clase glaciar o fondo y estimar su extensión. Se usará el conjunto de Condori-Quispe et al. (2025), con participación de José Herrera-Quispe.
+
+\textbf{Objetivo.} Comparar en cuatro semanas métodos clásicos y neuronales con una partición reproducible. Se delimitará la superficie por fecha; estudiar retroceso requerirá fechas y condiciones comparables. No se estimará pérdida de volumen ni balance de masa.
+
+\section{Tarea, experiencia y desempeño: T, E y P}
+\begin{description}[leftmargin=0pt,labelsep=0.4em,itemsep=1pt,topsep=1pt]
+  \item[\textbf{Tarea (T):}] Segmentar píxeles de superficie glaciar frente al fondo en cada imagen.
+  \item[\textbf{Experiencia (E):}] Recortes Sentinel-2 y máscaras de referencia para aprender la relación imagen--etiqueta.
+  \item[\textbf{Desempeño (P):}] Intersección sobre unión (IoU), Dice, precisión, exhaustividad y error de área.
+\end{description}
+
+\section{Datos y preparación}
+\textbf{Conjunto propuesto.} Corresponde a las cordilleras Blanca y Vilcabamba e integra Sentinel-2, índices espectrales y elevación ASTER GDEM (Condori-Quispe et al., 2025). Se inspeccionó el listado público enlazado por sus autores: incluye imágenes y máscaras TIFF, arreglos NumPy y originales Sentinel-2. La figura~\ref{fig:datos} ilustra el dominio y resume los archivos listados.
+
+\par\smallskip
+\noindent\begin{minipage}{\linewidth}
+\begin{minipage}[c]{0.24\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{assets/escena_sentinel2.jpg}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.73\linewidth}
+  \small
+  \textbf{Archivos en DATASET (IMAGES)}\quad\textit{Listado: 21/11/2026}
+  \par\vspace{2pt}
+  \begin{tabularx}{\linewidth}{@{}Yrrr@{}}
+    \toprule
+    \textbf{Carpeta} & \textbf{Imágenes} & \textbf{Máscaras} & \textbf{Pares*}\\
+    \midrule
+    TRAIN & 1776 & 1776 & 1776\\
+    EVAL & 171 & 171 & 171\\
+    TEST & 24 & 24 & 24\\
+    \bottomrule
+  \end{tabularx}
+  \par\vspace{2pt}
+  \footnotesize *Pares TIFF por nombre, excluidos los auxiliares \texttt{.aux.xml}; sin validar aún los píxeles. TRAIN incluye aumentos, por lo que estos archivos no equivalen a muestras independientes.
+\end{minipage}
+\par
+\captionof{figure}{Vista L1C de la tesela T18LTQ (28/07/2016), fecha y tesela presentes en los originales del conjunto. \href{https://sentinel-s2-l1c.s3.amazonaws.com/tiles/18/L/TQ/2016/7/28/0/preview.jpg}{Sentinel-2/AWS}; contiene datos Copernicus Sentinel (2016). Inventario: enlace de Condori Quispe et al. (s.\,f.).}\label{fig:datos}
+\end{minipage}
+
+\textbf{Preparación y partición.} Se verificarán bandas, clases, alineación y condiciones de uso. Se propone usar rojo, verde y azul, recortar a $256\times256$ píxeles y excluir nubes, datos ausentes y etiquetas ambiguas. La división aproximada 70/15/15 se hará por zonas antes del aumento, sin adoptar automáticamente las carpetas heredadas. Una misma zona y sus fechas quedarán juntas; se separarán bloques con una franja de exclusión. La normalización se ajustará con entrenamiento.
+
+\section{Arquitectura y comparación}
+Se compararán \textit{random forest} por píxel, perceptrón multicapa (MLP), red neuronal convolucional (CNN) propia tipo U-Net desde cero, la misma CNN con aumento y un codificador MobileNetV2 preentrenado con decodificador tipo U-Net (Sandler et al., 2018). La figura~\ref{fig:arquitectura} presenta la CNN propuesta, inspirada en Ronneberger et al. (2015); aún no está implementada.
+
+\par\smallskip
+\noindent\begin{minipage}{\linewidth}
+\centering
+\begin{tikzpicture}[
+  x=0.93cm,y=0.65cm,>=Latex,
+  bloque/.style={draw=azul,fill=azul!8,rounded corners=2pt,minimum width=1.4cm,minimum height=0.63cm,align=center,font=\scriptsize},
+  dec/.style={bloque,draw=verde,fill=verde!9},
+  paso/.style={->,thick,draw=azul},
+  salto/.style={->,dashed,draw=verde,thin}]
+  \node[font=\scriptsize,align=center] (in) at (-1.4,0) {Entrada RGB\\$256\times256$};
+  \node[bloque] (e1) at (0.4,0) {Conv $3\times3$\\32 canales};
+  \node[bloque] (e2) at (2.6,-0.8) {Conv $3\times3$\\64 canales};
+  \node[bloque] (e3) at (4.8,-1.6) {Conv $3\times3$\\128 canales};
+  \node[bloque,fill=azul!20] (b) at (7,-2.4) {Cuello\\256 canales};
+  \node[dec] (d3) at (9.2,-1.6) {Decodificar\\128 canales};
+  \node[dec] (d2) at (11.4,-0.8) {Decodificar\\64 canales};
+  \node[dec] (d1) at (13.6,0) {Decodificar\\32 canales};
+  \node[font=\scriptsize,align=center] (out) at (15.4,0) {Máscara\\$256\times256$};
+  \draw[paso] (in)--(e1);
+  \draw[paso] (e1)--(e2);
+  \draw[paso] (e2)--(e3);
+  \draw[paso] (e3)--(b);
+  \draw[paso,draw=verde] (b)--(d3);
+  \draw[paso,draw=verde] (d3)--(d2);
+  \draw[paso,draw=verde] (d2)--(d1);
+  \draw[paso,draw=verde] (d1)--(out);
+  \draw[salto] (e1.north)--++(0,0.65)-| (d1.north);
+  \draw[salto] (e2.north)--++(0,0.5)-| (d2.north);
+  \draw[salto] (e3.north)--++(0,0.5)-| (d3.north);
+  \node[font=\scriptsize,text=azul] at (2.3,-2.6) {Reducir resolución: $256\to128\to64\to32$};
+  \node[font=\scriptsize,text=verde] at (11.5,-2.6) {Recuperar resolución y combinar detalles};
+\end{tikzpicture}
+\par
+\captionof{figure}{Diseño propuesto tipo U-Net: contracción, expansión y conexiones de salto (trazos discontinuos). Salida de un canal con sigmoide. La variante con transferencia sustituirá el codificador por MobileNetV2 y ajustará las conexiones.}\label{fig:arquitectura}
+\end{minipage}
+
+\newpage
+
+\section{Métricas y protocolo de evaluación}
+Se priorizarán IoU y Dice de la clase glaciar. Si $VP$, $FP$ y $FN$ son los píxeles verdaderos positivos, falsos positivos y falsos negativos, respectivamente:
+\[
+  \operatorname{IoU}=\frac{VP}{VP+FP+FN},\qquad
+  \operatorname{Dice}=\frac{2VP}{2VP+FP+FN}.
+\]
+Se acumularán los conteos en los píxeles válidos de prueba y se reportarán también resultados por zona, precisión y exhaustividad. La exactitud será secundaria por el posible predominio del fondo. El error de área será $|\widehat A-A_{\mathrm{ref}}|$, con áreas predicha y de referencia calculadas a partir de la georreferenciación.
+
+Se usarán tres semillas fijas y la misma partición por configuración, reportando media, desviación estándar y tiempo de entrenamiento. Modelo, parada temprana y umbral se elegirán con validación. El aumento se aplicará solo al entrenamiento, de forma consistente a imagen y máscara; se evitarán giros y volteos si se incorpora orientación de ladera. Se interpretarán mapas de probabilidad y activación, con errores en bordes, sombras y detritos.
+
+\section{Riesgos y medidas de control}
+\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.8cm}Y@{}}
+\toprule
+\textbf{Riesgo} & \textbf{Medida prevista}\\
+\midrule
+Acceso y etiquetas & Verificar parejas y contenido del paquete. Si faltan datos utilizables, anotar un área pequeña de escenas Sentinel-2 y acordar el alcance con el docente.\\
+Nieve, nubes y sombras & Revisar imágenes y máscaras, excluir zonas no evaluables y analizar errores. No interpretar toda variación de nieve como retroceso glaciar.\\
+Fuga y desbalance & Separar zonas antes del recorte, agrupar aumentos de un mismo original y muestrear entrenamiento con glaciar y fondo, sin alterar la prueba.\\
+Tiempo y memoria & Usar modelos compactos, lotes pequeños y parada temprana. Reducir el área antes que omitir etapas o repeticiones.\\
+\bottomrule
+\end{tabularx}
+
+\section{Cronograma de cuatro semanas}
+Ambos integrantes participarán en la preparación de datos, los modelos y la evaluación/documentación, con revisión cruzada y comprensión del cuaderno completo.
+\par\smallskip
+\noindent\begin{tabularx}{\linewidth}{@{}p{1.5cm}Y>{\raggedright\arraybackslash}p{4.5cm}@{}}
+\toprule
+\textbf{Semana} & \textbf{Actividades} & \textbf{Producto verificable}\\
+\midrule
+1 & Confirmar acceso, revisar máscaras y fechas, fijar alcance y particiones. Preparar entradas y entrenar línea base y MLP. & Datos particionados, inventario y tabla inicial: avance 1.\\
+2 & Diseñar CNN propia, entrenar desde cero y comparar el aumento de datos. Incorporar transferencia. & CNN, aumento y transferencia: avance 2.\\
+3 & Completar tres semillas por configuración. Seleccionar con validación y evaluar prueba. Analizar errores y activaciones. & Tabla comparativa, métricas y visualizaciones.\\
+4 & Consolidar el cuaderno reproducible, informe, demostración y exposición de 12 minutos. & Informe de hasta 10 páginas, cuaderno y sustentación.\\
+\bottomrule
+\end{tabularx}
+
+\section*{Referencias}
+\begingroup
+\footnotesize
+\setlength{\parskip}{2pt}
+\newcommand{\referencia}[1]{\par\hangindent=1em\hangafter=1 #1\par}
+\referencia{Condori-Quispe, W., Herrera-Quispe, J., Jimenez-Flores, O., \& Jimenez-Castilla, J. (2025). Methodological approach for the development of a mountain glacier dataset using satellite imagery for deep learning applications. En J. A. Lossio-Ventura, E. Ceh-Varela, E. Díaz, F. Paz Espinoza, C. Tadonki, \& H. Alatrista-Salas (Eds.), \textit{Information management and big data} (pp. 342--357). Springer. \url{https://doi.org/10.1007/978-3-031-91428-7_24}}
+\referencia{Condori Quispe, W., Herrera Quispe, J., Jimenez Flores, O., \& Jimenez Castilla, J. (s.\,f.). \textit{Glacier-dataset} [Repositorio]. GitLab. \url{https://gitlab.com/williamccondori/glacier-dataset}}
+\referencia{Ronneberger, O., Fischer, P., \& Brox, T. (2015). \textit{U-Net: Convolutional networks for biomedical image segmentation} [Prepublicación]. arXiv. \url{https://doi.org/10.48550/arXiv.1505.04597}}
+\referencia{Sandler, M., Howard, A., Zhu, M., Zhmoginov, A., \& Chen, L.-C. (2018). \textit{MobileNetV2: Inverted residuals and linear bottlenecks} [Prepublicación]. arXiv. \url{https://doi.org/10.48550/arXiv.1801.04381}}
+\endgroup
+
+\vspace{2pt}
+{\footnotesize\textbf{Uso de IA.} Se utilizó ChatGPT (OpenAI) para redactar y preparar el esquema. Se contrastaron la guía, las fuentes y los nombres del listado público. No se han entrenado modelos ni validado los píxeles del conjunto.}
+
+\end{document}

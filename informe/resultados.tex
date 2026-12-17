@@ -1,0 +1,168 @@
+\section{Resultados}
+\subsection{Protocolo A. Comparación por bloques espaciales}
+El MLP aventajó al RF en solo 0,09 puntos porcentuales (pp) de IoU media de prueba. Las ocho redes convolucionales con 18 canales superaron a ambos, con valores entre el 87,34 y el 88,81\,\% (tabla~\ref{tab:modelos}). La U-Net propia E3 encabezó la validación con el 84,46\,\%. En prueba superó al RF en las tres semillas, con diferencias de 1,65, 3,67 y 3,98\puntosPorcentuales. La ventaja media, calculada antes de redondear, fue de 3,10\puntosPorcentuales. La exhaustividad aumentó del 88,77\,\% al 92,56\,\%, mientras que la precisión descendió del 94,68\,\% al 94,31\,\%. Por cada mil píxeles glaciares de referencia, la red recuperó aproximadamente 38 más que el bosque.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Resultados de 33 entrenamientos con la misma partición espacial.}\label{tab:modelos}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
+\toprule
+& & Validación & \multicolumn{3}{c}{Prueba}\\
+\cmidrule(lr){3-3}\cmidrule(l){4-6}
+ID & Configuración & IoU & IoU $\pm$ DE & Dice & Error de área\\
+\midrule
+E1 & RF por píxel & 79,82 & $84{,}56 \pm 0{,}09$ & 91,63 & 6,24\\
+E2 & MLP por píxel & 80,06 & $84{,}64 \pm 0{,}12$ & 91,68 & 6,42\\
+\addlinespace[2pt]
+E3 & U-Net propia, 18 canales & 84,46 & $87{,}65 \pm 1{,}18$ & 93,42 & 2,67\\
+E4 & U-Net propia, RGB & 81,67 & $83{,}03 \pm 0{,}28$ & 90,73 & 10,39\\
+E5 & U-Net propia con aumento & 83,93 & $88{,}20 \pm 0{,}19$ & 93,73 & 3,38\\
+\addlinespace[2pt]
+E6 & ResNet-18, ajuste de entrada & 83,64 & $87{,}52 \pm 1{,}01$ & 93,34 & 2,03\\
+E7 & ResNet-18, ajuste parcial & 83,22 & $87{,}34 \pm 0{,}54$ & 93,24 & 3,87\\
+E8 & ResNet-18, ajuste completo & 83,62 & $88{,}15 \pm 0{,}41$ & 93,70 & 3,36\\
+\addlinespace[2pt]
+E9 & U-Net propia, Dice & 84,17 & $88{,}44 \pm 0{,}22$ & 93,86 & 3,32\\
+E10 & U-Net propia, focal & 84,36 & $88{,}81 \pm 0{,}22$ & 94,07 & 1,51\\
+E11 & U-Net propia, BCE + Dice & 84,38 & $88{,}43 \pm 0{,}97$ & 93,86 & 3,46\\
+\bottomrule
+\end{tabular*}
+\nota{Valores en porcentaje. DE indica la desviación estándar entre semillas. E3 fue el modelo seleccionado en validación. La última columna es el error relativo absoluto de superficie agregado. E6--E8 comparten el decodificador de tipo U-Net y el protocolo de aumento.}
+\end{table}
+
+Al agrupar los conteos antes de calcular la IoU, la diferencia entre E3 y E1 fue de 3,08\puntosPorcentuales. El intervalo percentil del 95\,\% se extendió de 2,10 a 4,03\puntosPorcentuales. Este cálculo y la media de las tres diferencias ponderan las corridas de forma distinta. Interpretamos el intervalo como exploratorio porque las huellas proceden de solo cuatro bloques y los terrenos próximos pueden estar correlacionados.
+
+Las curvas de la figura~\ref{fig:curvas} muestran una diferencia entre las dos versiones de la U-Net propia. Con 18 canales, las tres corridas de E3 superaron una IoU de 0,80 en las primeras épocas. Con las bandas visibles, E4 necesitó más épocas para alcanzar ese nivel.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.98\linewidth]{curvas.png}
+\caption{IoU de validación por época con umbral fijo de 0,50. Cada panel corresponde a una configuración convolucional y cada color a una semilla. Las curvas terminan al activarse la parada temprana o al alcanzar 60 épocas. La tabla~\ref{tab:modelos} presenta las métricas con el umbral elegido para cada corrida.}\label{fig:curvas}
+\end{figure}
+
+E4 agotó las 60 épocas en las tres corridas y quedó por debajo de ambos clasificadores por píxel. El aumento en E5 redujo la dispersión entre semillas frente a E3. De las tres variantes de transferencia (E6--E8), el ajuste completo de ResNet-18 obtuvo la mayor IoU de prueba (88,15\,\%), próxima a la de E5 (88,20\,\%). Ambas usaron aumento. Las tres pérdidas alternativas (E9--E11) superaron a E3 en prueba y quedaron por debajo en validación. La focal (E10) obtuvo la mayor IoU de prueba y el menor error de área agregado (1,51\,\%).
+
+\subsection{Información espectral y organización espacial}
+La regla $\mathrm{NDSI}>0{,}58$, ajustada en validación, alcanzó 80,52\,\% de IoU de prueba. El umbral fijo de 0,40 alcanzó 82,01\,\%. Para entender qué información aprovechaba el RF, permutamos una variable a la vez en una muestra de validación. La mayor pérdida de IoU ocurrió al alterar la elevación, seguida del NDSI. Al añadir al bosque medias locales de $5\times5$ píxeles de las bandas B03, B08 y B11 y del NDSI, la IoU pasó de 84,56 a 84,76\,\%.
+
+En un segundo control permutamos las posiciones válidas dentro de cada tesela, sin separar los 18 valores de cada píxel. Tras predecir, invertimos la permutación para comparar cada resultado con su etiqueta. El MLP mantuvo una IoU del 84,64\,\%. La de E3 cayó del 87,65 al 28,93\,\%. Las nueve configuraciones convolucionales perdieron entre 49,83 y 75,92\puntosPorcentuales{} al alterar la vecindad.
+
+\subsection{Diferencias por tipo de hielo y distancia al contorno}
+Las nueve variantes de U-Net mejoraron el acierto en el borde y la detección del hielo cubierto frente al RF (tabla~\ref{tab:grupos}). E9 obtuvo la mayor ganancia en el borde y E10, en el hielo con detritos. E4 mejoró en ambas zonas, pero perdió 3,20\puntosPorcentuales{} de exhaustividad en hielo descubierto, que representó el 93,72\,\% del hielo de prueba.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Diferencias medias frente al bosque aleatorio por configuración, en puntos porcentuales.}\label{tab:grupos}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+& & \multicolumn{2}{c}{Exhaustividad} & \multicolumn{2}{c}{Acierto}\\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Modelo & IoU global & Descubierto & Con detritos & Borde & Fuera del borde\\
+\midrule
+E1 (RF) & 0,00 & 0,00 & 0,00 & 0,00 & 0,00\\
+E2 & $+0{,}09$ & $-0{,}05$ & $+0{,}20$ & $+0{,}09$ & $+0{,}01$\\
+E3 & $+3{,}10$ & $+2{,}66$ & $+20{,}66$ & $+8{,}29$ & $+0{,}19$\\
+E4 & $-1{,}52$ & $-3{,}20$ & $+3{,}83$ & $+2{,}71$ & $-0{,}26$\\
+E5 & $+3{,}64$ & $+2{,}79$ & $+12{,}12$ & $+8{,}94$ & $+0{,}26$\\
+E6 & $+2{,}97$ & $+2{,}73$ & $+16{,}95$ & $+7{,}70$ & $+0{,}19$\\
+E7 & $+2{,}79$ & $+2{,}18$ & $+9{,}96$ & $+7{,}10$ & $+0{,}19$\\
+E8 & $+3{,}59$ & $+2{,}68$ & $+13{,}45$ & $+8{,}43$ & $+0{,}27$\\
+E9 & $+3{,}88$ & $+2{,}69$ & $+16{,}08$ & $+9{,}40$ & $+0{,}29$\\
+E10 & $+4{,}25$ & $+2{,}74$ & $+32{,}26$ & $+9{,}24$ & $+0{,}33$\\
+E11 & $+3{,}88$ & $+2{,}57$ & $+16{,}87$ & $+9{,}27$ & $+0{,}29$\\
+\bottomrule
+\end{tabular*}
+\nota{Cada valor es la diferencia del modelo respecto a E1, promediada entre semillas antes del redondeo. Los ceros de E1 indican la referencia. El RF obtuvo un 84,56\,\% de IoU, un 93,29\,\% y un 21,29\,\% de exhaustividad en hielo descubierto y cubierto, y un 63,14\,\% y un 98,89\,\% de acierto dentro y fuera del borde.}
+\end{table}
+
+La figura~\ref{fig:pareada} ilustra dos casos extremos del modelo seleccionado en validación. En promedio, E3 acertó 131\,884 píxeles que el RF clasificó mal y perdió 74\,497 aciertos del bosque. De los 57\,387 aciertos netos adicionales, el 55,4\,\% se concentró en el borde, que ocupaba el 2,71\,\% de la prueba.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tabular}{@{}c@{\hspace{3pt}}c@{\hspace{3pt}}c@{\hspace{3pt}}c@{\hspace{3pt}}c@{}}
+\small Imagen RGB & \small Referencia & \small RF & \small U-Net & \small Desacuerdos\\
+\panel{rgb81}&\panel{referencia81}&\panel{bosque81}&\panel{unet81}&\panel{aciertos81}\\
+\panel{rgb115}&\panel{referencia115}&\panel{bosque115}&\panel{unet115}&\panel{aciertos115}
+\end{tabular}
+\caption{Teselas con el menor y el mayor saldo relativo de aciertos de E3 frente al RF en la semilla 2. El blanco representa glaciar en las máscaras. En la última columna, naranja indica que solo acertó el RF y turquesa que solo acertó E3. El RF conserva mejor el margen derecho de la tesela 81 (arriba). E3 recupera hielo en la esquina inferior izquierda de la tesela 115 (abajo).}\label{fig:pareada}
+\end{figure}
+
+E3 detectó el 41,95\,\% de los 114\,132 píxeles de hielo cubierto. Esta clase reunió el 6,28\,\% del hielo de referencia y aportó el 34,2\,\% del aumento neto de verdaderos positivos frente al RF.
+
+\subsection{Superficie por fecha para el RF y la U-Net seleccionada}
+El error absoluto medio de E3 fue menor en todas las fechas y su IoU fue mayor en seis (tabla~\ref{tab:fecha}). El 12 de junio, el bosque logró mayor IoU, pero la U-Net aproximó mejor la superficie total. Una falsa alarma puede compensar una omisión de igual área aunque ambos errores se ubiquen en lugares diferentes.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Solapamiento y error de superficie por fecha de adquisición en 2016.}\label{tab:fecha}
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrrrr@{}}
+\toprule
+Fecha & $n$ & Ref. & \multicolumn{2}{c}{IoU (\%)} & \multicolumn{2}{c}{Dice (\%)} & \multicolumn{2}{c}{Error (km$^2$)} & \multicolumn{2}{c}{Error (\%)}\\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(l){10-11}
+& & km$^2$ & RF & E3 & RF & E3 & RF & E3 & RF & E3\\
+\midrule
+14 ene & 1 & 1,2120 & 81,98 & 83,66 & 90,10 & 91,10 & 0,1413 & 0,1134 & 11,66 & 9,36\\
+12 jun & 1 & 1,2119 & 87,04 & 86,62 & 93,07 & 92,83 & 0,0584 & 0,0535 & 4,82 & 4,41\\
+2 jul & 2 & 1,5676 & 68,05 & 70,96 & 80,98 & 82,99 & 0,2409 & 0,1240 & 15,37 & 7,91\\
+28 jul & 24 & 87,5216 & 85,50 & 89,09 & 92,19 & 94,23 & 6,0960 & 2,2479 & 6,97 & 2,57\\
+29 jul & 2 & 1,5678 & 67,50 & 70,82 & 80,60 & 82,91 & 0,2216 & 0,0361 & 14,13 & 2,30\\
+31 ago & 1 & 1,2120 & 74,63 & 81,52 & 85,47 & 89,82 & 0,2129 & 0,0509 & 17,56 & 4,20\\
+15 nov & 23 & 87,3583 & 84,52 & 87,10 & 91,61 & 93,10 & 6,0052 & 3,7900 & 6,87 & 4,34\\
+\bottomrule
+\end{tabular*}
+\nota{$n$ es el número de recortes. Ref. es el área glaciar de referencia en los píxeles evaluados. Los errores absoluto y relativo se calcularon por semilla antes de promediar.}
+\end{table}
+\FloatBarrier{}
+
+\subsection{Protocolo B. Transferencia a otra región y otras fechas}
+En validación, la U-Net con entropía cruzada y Dice (E11) obtuvo la mayor IoU media (87,25\,\%). En prueba, el MLP (E2) obtuvo el mayor promedio de IoU y Dice, la mayor precisión y el menor error de superficie agregado (tabla~\ref{tab:externa}). E10 fue la red convolucional con mayor IoU de prueba. Respecto al MLP, su ventaja de 4,17 puntos en A se convirtió en una diferencia de $-0{,}19$ puntos en B.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Protocolo B. Medias en porcentaje y desviación estándar (DE) de tres semillas.}\label{tab:externa}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+\toprule
+ID & IoU val. & IoU prueba $\pm$ DE & Dice & Precisión & Exhaust. & Limpio & Detritos $\pm$ DE & Error de área\\
+\midrule
+E1 & 83,05 & $73{,}18 \pm 0{,}21$ & 84,51 & 82,09 & 87,09 & 91,09 & $14{,}49 \pm 0{,}57$ & 6,09\\
+E2 & 82,60 & $73{,}73 \pm 0{,}07$ & 84,88 & 82,77 & 87,10 & 91,03 & $15{,}69 \pm 0{,}53$ & 5,24\\
+E3 & 86,64 & $72{,}63 \pm 0{,}95$ & 84,14 & 79,70 & 89,11 & 93,17 & $15{,}38 \pm 0{,}65$ & 11,82\\
+E4 & 74,48 & $58{,}40 \pm 1{,}29$ & 73,73 & 62,85 & 89,25 & 93,32 & $15{,}53 \pm 3{,}20$ & 42,14\\
+E5 & 86,71 & $71{,}85 \pm 0{,}66$ & 83,62 & 78,89 & 88,99 & 93,08 & $14{,}84 \pm 0{,}70$ & 12,85\\
+E6 & 85,95 & $72{,}06 \pm 0{,}84$ & 83,76 & 78,62 & 89,61 & 93,50 & $18{,}97 \pm 4{,}98$ & 13,97\\
+E7 & 86,02 & $72{,}07 \pm 1{,}63$ & 83,76 & 78,33 & 90,01 & 93,74 & $22{,}29 \pm 8{,}55$ & 14,92\\
+E8 & 86,58 & $73{,}04 \pm 1{,}28$ & 84,41 & 79,61 & 89,85 & 93,49 & $23{,}86 \pm 10{,}38$ & 12,88\\
+E9 & 87,15 & $71{,}25 \pm 1{,}67$ & 83,21 & 76,96 & 90,59 & 94,64 & $17{,}04 \pm 0{,}92$ & 17,76\\
+E10 & 86,72 & $73{,}54 \pm 1{,}28$ & 84,75 & 81,32 & 88,50 & 92,59 & $14{,}37 \pm 1{,}20$ & 8,88\\
+E11 & 87,25 & $73{,}43 \pm 0{,}48$ & 84,68 & 81,15 & 88,53 & 92,61 & $14{,}37 \pm 0{,}15$ & 9,09\\
+\bottomrule
+\end{tabular*}
+\nota{Solo la primera métrica corresponde a validación. Limpio y detritos indican exhaustividad por cubierta. Para el error agregado sumamos los conteos de las cinco fechas antes de calcular el error por semilla.}
+\end{table}
+
+Las diferencias de IoU entre E10 y E2 por semilla fueron $+0{,}60$, $-1{,}59$ y $+0{,}44$ puntos. La pérdida de E10 en la segunda corrida superó sus otras dos ganancias juntas. El MLP se mantuvo entre 73,67 y 73,81\,\%. El bosque superó a E3 en dos semillas y tuvo 0,55 puntos más de IoU media. E3 aventajó a su variante RGB en 14,23 puntos, frente a 4,62 en A.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Protocolo B. Comparación por fecha del bosque, el MLP y la U-Net focal.}\label{tab:destino}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrrr@{}}
+\toprule
+Fecha & \multicolumn{3}{c}{IoU (\%)} & \multicolumn{3}{c}{Error (km$^2$)} & \multicolumn{3}{c}{Error (\%)}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(l){8-10}
+& RF & MLP & E10 & RF & MLP & E10 & RF & MLP & E10\\
+\midrule
+14 ene & 75,08 & 75,94 & 75,76 & 12,04 & 11,19 & 13,92 & 11,11 & 10,32 & 12,84\\
+12 jun & 76,93 & 76,86 & 78,20 & 10,59 & 11,57 & 10,00 & 11,53 & 12,60 & 10,89\\
+2 jul & 70,85 & 71,21 & 69,81 & 15,95 & 18,85 & 28,14 & 14,42 & 17,04 & 25,43\\
+29 jul & 58,82 & 59,29 & 59,51 & 9,28 & 7,57 & 9,18 & 32,01 & 26,14 & 31,69\\
+31 ago & 75,40 & 76,28 & 76,37 & 1,53 & 1,80 & 3,31 & 1,24 & 1,46 & 2,69\\
+\bottomrule
+\end{tabular*}
+\nota{Cada fecha de 2016 reúne, en orden, 45, 29, 54, 24 y 61 recortes. El cuaderno 00 contiene las cinco fechas para las once configuraciones.}
+\end{table}
+
+El MLP presentó menor error de superficie que E10 en cuatro fechas (tabla~\ref{tab:destino}). El 29 de julio todos los métodos quedaron por debajo de 60\,\% de IoU. Si damos igual peso a cada fecha, el error relativo medio del MLP es 13,51\,\%, frente a su 5,24\,\% agregado. Al sumar conteos, las fechas tienen distinto peso y las falsas alarmas pueden compensar omisiones de otras observaciones.
+\FloatBarrier{}

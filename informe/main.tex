@@ -1,0 +1,50 @@
+% Documento principal para pdfLaTeX. Las referencias siguen la guía del curso.
+\documentclass[journal,onecolumn,10pt,a4paper]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-tabla,es-noshorthands,es-nolayout]{babel}
+\usepackage{amsmath,graphicx,booktabs,microtype,placeins,xurl}
+\usepackage[unicode,hidelinks]{hyperref}
+\hypersetup{pdftitle={Comparación de métodos de segmentación glaciar con Sentinel-2 en los Andes peruanos},
+  pdfauthor={Sergio Sebastián Pezo Jiménez y Arbués Enrique Pérez Villegas}}
+\graphicspath{{figuras/}}
+\urlstyle{same}
+\addto\captionsspanish{%
+  \renewcommand{\figurename}{Fig.}%
+  \renewcommand{\tablename}{Tabla}%
+  \renewcommand{\abstractname}{Resumen}%
+  \renewcommand{\IEEEkeywordsname}{Palabras clave}%
+}
+\newcommand{\panel}[1]{\includegraphics[width=0.187\linewidth]{#1.png}}
+\newcommand{\nota}[1]{\par\smallskip\begin{minipage}{\linewidth}\footnotesize Nota. #1\end{minipage}}
+\newcommand{\fuente}[1]{\par\noindent\hangindent=1.25cm\hangafter=1 #1\par}
+\newcommand{\puntosPorcentuales}{\nobreakspace{}pp}
+
+\title{Comparación de métodos de segmentación glaciar con Sentinel-2 en los Andes peruanos}
+\author{Sergio Sebastián Pezo Jiménez y Arbués Enrique Pérez Villegas%
+\thanks{Sergio Sebastián Pezo Jiménez (20224087G) y Arbués Enrique Pérez Villegas (20220419E) pertenecen a la Facultad de Ciencias de la Universidad Nacional de Ingeniería, Lima, Perú.}%
+\thanks{Proyecto integrador del curso Tópicos de Ciencia de la Computación II, dictado por el Ph.D. José Alfredo Herrera Quispe en el ciclo 2026-II.}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Comparamos once configuraciones para segmentar glaciares en dos regiones de los Andes peruanos con Sentinel-2. En el reparto heredado, 20 de 24 recortes de prueba compartían terreno con el entrenamiento. Evaluamos dos particiones con tres semillas por configuración. Al separar bloques dentro de regiones conocidas, la U-Net con pérdida focal obtuvo la mayor intersección sobre unión media de prueba (88,81\,\%), frente al 84,64\,\% del perceptrón multicapa. Al reservar una región completa y sus fechas, el perceptrón alcanzó el 73,73\,\% y la U-Net focal, el 73,54\,\%. El perceptrón presentó el menor error agregado de superficie (5,24\,\%). La U-Net con ResNet-18 y ajuste completo detectó la mayor proporción de hielo cubierto de detritos (23,86\,\%), con alta variación entre semillas. La ventaja de las redes convolucionales en regiones conocidas se redujo al cambiar de región, fechas y volumen de entrenamiento.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Teledetección, segmentación semántica, hielo cubierto de detritos, Sentinel-2, validación espacial.
+\end{IEEEkeywords}
+
+\section{Introducción}
+Sobre una imagen óptica, una lengua glaciar cubierta de roca puede parecerse al terreno que la rodea. Si el hielo descubierto domina la escena, un modelo puede obtener un solapamiento alto con la referencia y aun así omitir buena parte de la lengua. Para evaluar la utilidad de una delimitación automática conviene examinar dónde se producen los errores y cuánto cambian la superficie estimada.
+
+Maslov et al. (2025) evaluaron la cartografía glaciar mediante aprendizaje profundo en distintas regiones y adquisiciones satelitales. Con el conjunto de Condori-Quispe et al. (2025), evaluamos clasificadores por píxel y redes convolucionales en los Andes peruanos. ¿Cuánto aporta el aprendizaje profundo cuando cada píxel ya contiene información espectral y topográfica? Primero estudiamos los contornos y el hielo cubierto de detritos en terrenos distintos de regiones conocidas. Después evaluamos si la ventaja observada se conservaba al reservar una región y sus fechas completas.
+
+Siguiendo la formulación de Mitchell (1997), la tarea (T) consiste en clasificar cada píxel válido como glaciar o fondo. La experiencia (E) proviene de recortes satelitales con máscaras de referencia. El desempeño (P) se mide mediante la intersección sobre unión (IoU, del inglés \emph{intersection over union}), el coeficiente Dice y el error de superficie por fecha.
+
+\input{metodo}
+\input{resultados}
+\input{discusion}
+\input{referencias}
+\end{document}

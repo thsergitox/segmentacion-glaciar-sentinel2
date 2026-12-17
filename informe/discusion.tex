@@ -1,0 +1,49 @@
+\section{Discusión}
+\subsection{Qué cambia entre los métodos de segmentación}
+En A, el RF y el MLP alcanzaron valores próximos de IoU con las mismas entradas por píxel. Las ocho redes convolucionales de 18 canales los superaron, mientras que la versión RGB quedó por debajo de ambos. La comparación entre E3 y E4, que comparten arquitectura y presupuesto de entrenamiento, indica que las entradas adicionales aportaron información útil. Este contraste no separa el efecto de las bandas espectrales del efecto de los índices y el relieve.
+
+La elección de la métrica también cambia el orden de los modelos. E9 destacó en los contornos y E10 en hielo con detritos. En esta cubierta, la ventaja de E10 sobre el RF fue más de tres veces la de E7. La escasa proporción de hielo cubierto reduce el peso de esta diferencia en la IoU global.
+
+La importancia de la elevación sugiere que el RF aprovecha la distribución altitudinal del glaciar en estas zonas. Su utilidad podría cambiar en otra cordillera. La correlación entre bandas e índices también afecta la importancia por permutación. Por otro lado, la coincidencia entre el NDSI y la máscara no identifica el procedimiento con que se delimitaron los polígonos originales.
+
+La prueba de desorden espacial demuestra que la U-Net depende de la disposición de los píxeles. Esta intervención produce escenas ajenas a la distribución de entrenamiento. Por ello, la caída observada no cuantifica la fracción de los 3,10\puntosPorcentuales{} atribuible al contexto. También varían la arquitectura, el muestreo y la optimización. El control con medias locales evalúa una forma concreta de resumir el entorno y deja abiertas otras formas de incorporar vecindad al bosque.
+
+\subsection{Interpretación de las predicciones}
+Aplicamos mapas de activación de clase ponderados por gradientes (Grad-CAM) a la segmentación siguiendo a Vinogradova et al. (2020). Elegimos la semilla 2 de E3 por ocupar la posición mediana en validación. Sumamos las puntuaciones previas a la función sigmoide para los píxeles predichos como glaciar. Con los gradientes de esa suma ponderamos las activaciones del bloque central. Normalizamos cada mapa por separado, de modo que los colores permiten localizar la respuesta dentro de una imagen.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tabular}{@{}c@{\hspace{3pt}}c@{\hspace{3pt}}c@{\hspace{3pt}}c@{\hspace{3pt}}c@{}}
+\small Imagen RGB & \small Referencia & \small Regla NDSI & \small U-Net & \small Grad-CAM\\
+\panel{laguna}&\panel{referencia_laguna}&\panel{regla}&\panel{red}&\panel{gradcam_laguna}\\
+\panel{lengua}&\panel{cubierta}&\panel{regla_lengua}&\panel{errores}&\panel{gradcam}
+\end{tabular}
+\caption{Errores y activaciones en dos teselas del producto 18LTQ. Arriba, 28 de julio de 2016. Abajo, 15 de noviembre de 2016. En la referencia, cian indica hielo descubierto y naranja, hielo cubierto. En los mapas de error, verde indica hielo detectado, azul omisiones y rojo falsas alarmas. En Grad-CAM, los tonos cálidos indican mayor respuesta relativa.}\label{fig:cam}
+\end{figure}
+
+El 28 de julio, la regla espectral confundió parte de una laguna con glaciar (figura~\ref{fig:cam}). La red evitó esa falsa alarma, aunque omitió gran parte del hielo cubierto a la derecha. El 15 de noviembre, la respuesta de Grad-CAM siguió parte de la lengua y la zona superior de hielo. La U-Net identificó buena parte de la lengua que la regla omitió, pero extendió la predicción hacia el margen izquierdo. El mapa de activación permite localizar una respuesta intensa incluso cuando la delimitación es imprecisa.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{gradcam_08.png}
+\caption{Protocolo B. Primera tesela con al menos 1\,\% de hielo y predicción positiva para E3, semilla 1. Del recorte 0 se muestra la esquina superior izquierda. El rojo representa falsas alarmas, el verde hielo detectado y el azul omisiones.}\label{fig:camB}
+\end{figure}
+
+En B, E3 marcó como hielo parte del margen superior y omitió parte del inferior (figura~\ref{fig:camB}). El mapa de activación también presenta tonos cálidos en el fondo. Este ejemplo ilustra por qué una respuesta intensa requiere contrastarse con la máscara.
+
+\subsection{Por qué pudo cambiar la comparación}
+En B, el MLP tuvo mayor precisión que E10 (82,77 frente a 81,32\,\%) y recuperó algo menos de hielo (87,10 frente a 88,50\,\%). Al reducir las falsas alarmas compensó parte del costo de esas omisiones en la IoU. E8 detectó el 23,86\,\% del hielo con detritos, 8,17 puntos más que el MLP. Su desviación entre semillas fue de 10,38 puntos y su error agregado de superficie alcanzó el 12,88\,\%. La cobertura del hielo con detritos sigue siendo la principal limitación de los once métodos.
+
+Los modelos por píxel pueden aprovechar directamente las diferencias espectrales y la elevación. Una explicación posible es que la relación entre textura, relieve y hielo cambie entre regiones. El contraste de E3 con RGB respalda el valor de los canales adicionales, sin identificar el aporte individual de cada uno. También pasamos de siete fechas de entrenamiento a una y de 284 recortes a 95. Para distinguir estos efectos se necesitarían comparaciones con igual número de recortes y fechas comparables, alternando la región reservada.
+
+\subsection{Alcance de la evaluación}
+El 28 de julio y el 15 de noviembre reúnen 47 de los 54 recortes de prueba. Las cinco fechas restantes aportan uno o dos cada una. Las áreas de la tabla~\ref{tab:fecha} representan observaciones con distinta cobertura geográfica y posibles solapes entre productos. Restar sus valores mezclaría diferencias de cobertura con cambios del glaciar. Para estimar retroceso habría que comparar una extensión común en fechas de condiciones equivalentes y controlar la nieve estacional, las nubes y las sombras.
+
+El control B reutiliza un conjunto que ya habíamos explorado en A. Evalúa una transferencia dentro de 2016 y varias fechas de prueba preceden al entrenamiento. Tres semillas describen variabilidad de ajuste sobre el mismo territorio. No permiten afirmar equivalencia ni superioridad estadística entre métodos.
+
+\section{Conclusiones}
+En terrenos nuevos de regiones conocidas, las ocho redes convolucionales de 18 canales superaron en IoU a los dos clasificadores por píxel. Al reservar una región y sus fechas, el MLP y la U-Net focal quedaron separados por 0,19 puntos de IoU media. El MLP obtuvo el menor error agregado de superficie, mientras que la U-Net con ResNet-18 y ajuste completo recuperó más hielo cubierto en promedio. Incluso esta última omitió cerca del 76\,\% de esa cubierta. Para delimitar lenguas con detritos en otra región se requiere verificar las predicciones con referencias locales.
+
+\FloatBarrier{}
+\section*{Reproducibilidad}
+El cuaderno 00 recalcula los contrastes de 66 corridas con los registros de 04 y 08. Los cuadernos 01 a 04 cubren adquisición, auditoría, partición y entrenamiento de A. El 05 por fecha y los dos cuadernos 06 analizan errores y activaciones. El 08 reproduce B desde los GeoTIFF y conserva entorno, reparto, pesos, umbrales y conteos. El control 07 coincidió con el 08 en las seis IoU de prueba de E1 y E3 al redondear a dos decimales. Contamos esas combinaciones una sola vez. Usamos Colab con NVIDIA L4, PyTorch 2.14.1 y \nolinkurl{segmentation_models_pytorch} 0.6.0. El archivo \nolinkurl{REPRODUCIBILIDAD.md} detalla los insumos y el orden de ejecución.
