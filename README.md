@@ -6,6 +6,17 @@ Proyecto Integrador de Tópicos II, Facultad de Ciencias, Universidad Nacional d
 
 Comparamos un bosque aleatorio, un MLP por píxel y variantes de U-Net para delimitar glaciares en los Andes peruanos. El protocolo A separa los recortes por bloques espaciales. El protocolo B reserva otra región y otras fechas. Ambos se evalúan con tres semillas por configuración. Las etiquetas distinguen fondo, hielo cubierto de detritos e hielo limpio. La salida agrupa ambos tipos de hielo como glaciar.
 
+## Historial de desarrollo
+
+El proyecto empezó en el repositorio del curso y se reunió en este repositorio independiente el 17 de diciembre de 2026. El historial original conserva los siguientes hitos.
+
+| Fecha (Lima) | Trabajo registrado |
+| --- | --- |
+| 21 de noviembre de 2026 | [Propuesta y fuentes del dataset](https://github.com/Arbues/topicos2-pc01-pc03/commit/8a12ac19a7a63fa1aa3db9cfc5562031530e0e23) |
+| 14 de diciembre de 2026 | [Cuadernos 01 a 05](https://github.com/Arbues/topicos2-pc01-pc03/commit/d511c8ab3ab958d37233fbcf97fdabca3a114fdd) y [bitácora de decisiones y resultados](https://github.com/Arbues/topicos2-pc01-pc03/commit/1a733cfcb659a8d32a97c7af0e705e03a4c34864) |
+
+Los enlaces al repositorio del curso requieren acceso a ese repositorio.
+
 ## Sustentación
 
 | Material | Uso |
