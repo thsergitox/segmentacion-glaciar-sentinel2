@@ -24,7 +24,7 @@ Los enlaces al repositorio del curso requieren acceso a ese repositorio.
 | [Presentación en PDF](sustentacion/defensa_visual/Glaciares.pdf) | 24 láminas para 12 minutos |
 | [Presentación interactiva](sustentacion/defensa_visual/Glaciares.html) | Descargar y abrir en el navegador. Funciona sin conexión |
 | [Guion](sustentacion/defensa_visual/Guion.md) | Seis minutos por expositor, indicaciones de pantalla y preparación para preguntas |
-| [Informe LaTeX](informe/main.tex) | Manuscrito, resultados, discusión y referencias |
+| [Informe final en PDF](informe/main.pdf) y [fuentes LaTeX](informe/main.tex) | Manuscrito de 10 páginas, resultados, discusión y referencias |
 
 ## Cuadernos
 
